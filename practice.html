@@ -7,7 +7,7 @@
 <title>數方形・個人練習</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1.0">
+<link rel="stylesheet" href="style.css?v=1.1">
 <style>
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px max(3vw,14px);border-bottom:1px solid #2a171b;background:#0b0607cc;backdrop-filter:blur(6px);position:sticky;top:0;z-index:20}
 .top .t{font:900 30px/1 "Noto Serif TC",serif;color:#fff;text-shadow:0 0 16px #e3263c99;margin-right:auto;text-decoration:none}
@@ -59,7 +59,7 @@ nav{display:flex;gap:4px}nav a{color:var(--dim);text-decoration:none;padding:10p
         <li>找出所有「長方形」，裡面的數字加起來剛好等於<b>目標</b>。</li>
         <li><b>一格也算</b>一個長方形，正方形也算。</li>
         <li><b>空格當作 0</b>。所以框到空格，總和不會變！</li>
-        <li><b>不規則層</b>：盤面有缺掉的格子，長方形不能包含缺格。目標也可能是 0（只框空格）。</li>
+        <li><b>不規則層</b>：盤面有缺掉的格子（<b>藍灰色</b>），長方形不能包含缺格。目標也可能是 0（只框空格）。</li>
       </ol>
       <h2 style="margin-top:24px">小技巧</h2>
       <ul>
@@ -84,7 +84,7 @@ nav{display:flex;gap:4px}nav a{color:var(--dim);text-decoration:none;padding:10p
 </section>
 </main>
 
-<script src="rect.js?v=1.0"></script>
+<script src="rect.js?v=1.1"></script>
 <script>
 {
 const R=Rect,S=R.Sound,$=id=>document.getElementById(id);
