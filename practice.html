@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0607">
+<title>數方形・個人練習</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1.0">
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px max(3vw,14px);border-bottom:1px solid #2a171b;background:#0b0607cc;backdrop-filter:blur(6px);position:sticky;top:0;z-index:20}
+.top .t{font:900 30px/1 "Noto Serif TC",serif;color:#fff;text-shadow:0 0 16px #e3263c99;margin-right:auto;text-decoration:none}
+nav{display:flex;gap:4px}nav a{color:var(--dim);text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:700}nav a.on{color:#fff;background:#e3263c26;box-shadow:inset 0 -2px 0 var(--red)}
+.play{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.found{font-size:20px}.found b{font:700 32px Oswald,sans-serif;color:var(--gold)}
+.ansrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ansrow input{width:120px;font:700 24px Oswald}
+.rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.rules li{margin:6px 0}
+@media(max-width:820px){.play,.rules{grid-template-columns:minmax(0,1fr)}.board{--bh:44vh}}
+</style>
+</head>
+<body>
+<header class="top"><a class="t" href="index.html">數方形</a>
+  <nav><a href="#practice" data-v="practice">練習</a><a href="#rules" data-v="rules">怎麼玩</a><a href="index.html">回首頁</a></nav>
+  <button class="ghost" id="snd">音效：開</button></header>
+
+<main class="wrap">
+<section id="v-practice">
+  <div class="chips" id="lv" style="margin-bottom:12px"></div>
+  <div class="seg" id="mode" style="margin-bottom:14px"><button data-m="find" class="on">框框看</button><button data-m="answer">直接回答（比賽練習）</button></div>
+  <div class="play">
+    <div class="bwrap"><div id="board"></div></div>
+    <aside class="side">
+      <div class="target"><span>目標</span><b id="tg">0</b></div>
+      <div class="expr idle" id="ex"></div>
+      <div id="findBox" class="side">
+        <div class="found">已找到 <b id="n">0</b> 個</div>
+        <div class="btns"><button id="done" class="pri">我找完了</button><button id="hint">提示</button><button id="show" hidden>看答案</button></div>
+      </div>
+      <div id="ansBox" class="side" hidden>
+        <label for="in" style="font-weight:700">一共有幾個長方形，加起來等於目標？</label>
+        <div class="ansrow"><input id="in" type="number" inputmode="numeric" min="0"><button id="send" class="pri">送出</button></div>
+        <div class="btns"><button id="undo">復原</button><button id="clr">全部清除</button></div>
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="btns"><button id="new">換一題</button><button id="up" class="pri" hidden>挑戰下一層</button></div>
+      <ol class="list" id="list"></ol>
+    </aside>
+  </div>
+</section>
+
+<section id="v-rules" hidden>
+  <div class="rules">
+    <div>
+      <h2>怎麼玩</h2>
+      <ol>
+        <li>盤面上有一些格子寫了數字，有些是空格。</li>
+        <li>找出所有「長方形」，裡面的數字加起來剛好等於<b>目標</b>。</li>
+        <li><b>一格也算</b>一個長方形，正方形也算。</li>
+        <li><b>空格當作 0</b>。所以框到空格，總和不會變！</li>
+        <li><b>不規則層</b>：盤面有缺掉的格子，長方形不能包含缺格。目標也可能是 0（只框空格）。</li>
+      </ol>
+      <h2 style="margin-top:24px">小技巧</h2>
+      <ul>
+        <li>從小框到大：先找一格的，再找兩格的、三格的……</li>
+        <li>找到一個之後，看看旁邊有沒有空格可以「延伸」。</li>
+      </ul>
+      <h2 style="margin-top:24px">比賽規則（一組一台）</h2>
+      <ul>
+        <li>想好答案就按「搶答」，8 秒內要輸入答案，沒輸入算答錯。</li>
+        <li>有人搶答時，其他組不能搶。答案送出後 3 秒公布對錯。</li>
+        <li>答對 +10 分，這題結束；答錯不扣分，但這題不能再答。</li>
+      </ul>
+    </div>
+    <div class="side">
+      <div class="target"><span>範例目標</span><b>1</b></div>
+      <div class="bwrap"><div id="exBoard" style="--bh:36vh"></div></div>
+      <div class="expr idle" id="exEx">試著拖曳看看，或按下面的按鈕看示範</div>
+      <div class="btns"><button id="exPlay" class="pri">播放示範</button></div>
+      <ol class="list" id="exList"></ol>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="rect.js?v=1.0"></script>
+<script>
+{
+const R=Rect,S=R.Sound,$=id=>document.getElementById(id);
+let store={};try{store=JSON.parse(localStorage.getItem('cr-practice')||'{}')||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('cr-practice',JSON.stringify(store))}catch(e){}};
+try{S.on=localStorage.getItem('cr-sound')!=='0'}catch(e){}
+const snd=$('snd'),sndT=()=>snd.textContent='音效：'+(S.on?'開':'關');sndT();
+snd.onclick=()=>{S.on=!S.on;try{localStorage.setItem('cr-sound',S.on?'1':'0')}catch(e){}sndT();S.ok()};
+
+const P={lv:store.lv||1,mode:'find',puz:null,found:[],tries:0,over:false};
+const ex=$('ex');
+const pb=R.Board($('board'),{onMove:x=>{if(P.mode==='answer'&&!P.over)return;ex.className='expr';ex.textContent=R.hasHole(P.puz.g,x)?'不能包含缺掉的格子':R.exprOf(P.puz.g,x)},onSelect:sel});
+const pm=R.Marks(pb);
+const msg=(t,c='')=>{$('msg').textContent=t;$('msg').className='msg '+c};
+function chips(){const cl=store.cleared||{};$('lv').innerHTML=R.LV.map(L=>`<button data-l="${L.id}" class="${L.id===P.lv?'on':''}">${L.name}<small>${L.holes?'缺格':L.r+'×'+L.c}${cl[L.id]?'・已過關':''}</small></button>`).join('')}
+$('lv').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.lv=+b.dataset.l;store.lv=P.lv;save();next()};
+$('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;P.mode=b.dataset.m;[...$('mode').children].forEach(x=>x.classList.toggle('on',x===b));$('findBox').hidden=P.mode!=='find';$('ansBox').hidden=P.mode!=='answer';next()};
+function next(){
+  P.puz=R.gen(R.LV[P.lv-1]);P.found=[];P.tries=0;P.over=false;pb.set(P.puz);pm.reset();
+  $('tg').textContent=P.puz.t;$('n').textContent=0;$('list').innerHTML='';msg('');
+  ex.className='expr idle';ex.textContent=P.mode==='answer'?'自己框框看、數數看，再填答案。放開會留下框線，再框一次同樣的範圍可以取消':'在格子上拖曳，框出一個長方形';
+  $('show').hidden=true;$('up').hidden=true;$('in').value='';$('new').textContent='換一題';chips();
+}
+const missing=()=>P.puz.ans.filter(a=>!P.found.some(f=>R.key(f)===R.key(a)));
+function sel(x){
+  if(P.over)return;
+  if(P.mode==='answer'){pm.toggle(x);return}
+  if(R.hasHole(P.puz.g,x)){pb.shake();S.bad();msg('長方形不能包含缺掉的格子','bad');return}
+  const s=R.sumOf(P.puz.g,x);
+  if(s!==P.puz.t){pb.shake();S.bad();msg(`加起來是 ${s}，不是 ${P.puz.t}`,'bad');return}
+  if(P.found.some(f=>R.key(f)===R.key(x))){msg('這個找過了，換別的','warn');return}
+  const i=P.found.length;P.found.push(x);pb.mark(x,i);$('list').appendChild(R.li(P.puz.g,x,i));$('n').textContent=P.found.length;S.ok();msg('找到了！','ok');
+}
+function cleared(){store.cleared=store.cleared||{};store.cleared[P.lv]=true;save();chips();if(P.lv<R.LV.length)$('up').hidden=false;$('new').textContent='再一題'}
+$('done').onclick=()=>{
+  if(P.over)return;const tot=P.puz.ans.length;
+  if(P.found.length===tot){P.over=true;S.win();msg(`全部找到了！一共 ${tot} 個`,'ok big');cleared();return}
+  P.tries++;S.bad();msg(`還差 ${tot-P.found.length} 個，再找找看！`,'warn');if(P.tries>=2)$('show').hidden=false;
+};
+$('hint').onclick=()=>{if(P.over)return;const m=missing();if(!m.length){msg('都找到了，按「我找完了」','ok');return}const x=m[R.rand(m.length)];pb.flash(x.r1,x.c1);msg('有一個長方形的左上角，就是閃爍的那一格','warn')};
+$('show').onclick=()=>{const m=missing();P.over=true;m.forEach((x,j)=>{const i=P.found.length+j;pb.mark(x,i,true);$('list').appendChild(R.li(P.puz.g,x,i,true))});$('show').hidden=true;msg(`一共 ${P.puz.ans.length} 個，你找到 ${P.found.length} 個。虛線是漏掉的`,'warn');$('new').textContent='再一題'};
+$('send').onclick=()=>{
+  if(P.over)return;const v=parseInt($('in').value,10);if(isNaN(v)){msg('先輸入一個數字','warn');return}
+  P.over=true;const tot=P.puz.ans.length;
+  if(v===tot){S.win();msg(`答對了！就是 ${tot} 個`,'ok big');cleared()}else{S.bad();msg(`你答 ${v} 個，答案是 ${tot} 個，看看是哪些`,'bad');$('new').textContent='再一題'}
+  ex.className='expr idle';ex.textContent='公布答案了，可以拖曳看看每個長方形的加法';
+  $('list').innerHTML='';R.reveal(pb,P.puz.ans,(x,i)=>$('list').appendChild(R.li(P.puz.g,x,i)));
+};
+$('in').onkeydown=e=>{if(e.key==='Enter')$('send').click()};
+$('undo').onclick=()=>{if(!P.over)pm.undo()};$('clr').onclick=()=>{if(!P.over)pm.clear()};
+$('new').onclick=next;
+$('up').onclick=()=>{P.lv=Math.min(R.LV.length,P.lv+1);store.lv=P.lv;save();next()};
+
+const EX={g:[[1,2],[0,1]],t:1};EX.ans=R.answers(EX.g,1);
+const exB=R.Board($('exBoard'),{onMove:x=>{$('exEx').className='expr';const s=R.sumOf(EX.g,x);$('exEx').textContent=R.exprOf(EX.g,x)+(s===1?'　✔ 是目標':'')}});
+exB.set(EX);
+$('exPlay').onclick=()=>{$('exList').innerHTML='';R.reveal(exB,EX.ans,(x,i)=>$('exList').appendChild(R.li(EX.g,x,i)))};
+
+function route(){const v=location.hash==='#rules'?'rules':'practice';$('v-practice').hidden=v!=='practice';$('v-rules').hidden=v!=='rules';document.querySelectorAll('nav a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+addEventListener('hashchange',route);route();next();
+}
+</script>
+</body>
+</html>
