@@ -6,7 +6,7 @@ const R=window.Rect,S=R.Sound,$=id=>document.getElementById(id),app=$('app');
 const TIMES=[60,90,120,180],BUZZ_MS=8000,JUDGE_MS=3000,PTS=10;
 const rp=c=>'rooms/'+c;
 let KV=localStorage,subs=[],loop=null;
-function reset(){subs.forEach(f=>f());subs=[];clearInterval(loop);loop=null;const b=$('banner');if(b)b.innerHTML=''}
+function reset(){document.body.classList.remove('student');subs.forEach(f=>f());subs=[];clearInterval(loop);loop=null;const b=$('banner');if(b)b.innerHTML=''}
 const isMock=new URLSearchParams(location.search).has('mock');
 function link(params){const u=new URL(location.href);u.search='';u.hash='';for(const k in params)u.searchParams.set(k,params[k]);if(isMock)u.searchParams.set('mock','1');return u.toString()}
 try{S.on=localStorage.getItem('cr-sound')!=='0'}catch(e){}
@@ -237,16 +237,19 @@ function Join(code,msg){
 function Student(code){
   reset();
   const P0=rp(code),me=Net.uid;let G=null,PL={},SC={},P=null,shownQk=null,revQk=null,joined=false,sentQk=null,buzzKey=null,buzzAt=0,typed='',prevLast=0,prevState='';
+  document.body.classList.add('student');
   app.innerHTML=`<div class="stu">
     <div class="shead"><span class="nm" id="nm"></span><span class="code">房間 <b>${code}</b></span><span class="sc" id="sc">0</span>${soundBtn()}</div>
     <div id="vLobby" class="card" hidden><h2>等待老師開始…</h2><p class="note">已加入的組別：</p><div class="tlist" id="tl"></div></div>
-    <div id="vPlay" class="side" hidden>
-      <div class="tline"><div class="target"><span>目標</span><b id="tg">0</b></div><div class="timer" id="tmr"><span>0</span></div><div class="note" id="qn" style="margin-left:auto"></div></div>
-      <div class="bwrap" style="padding:6px"><div id="board"></div></div>
-      <div class="expr idle" id="ex"></div>
-      <button class="buzzbtn" id="buzz">搶答</button>
-      <div class="btns"><button id="undo">復原</button><button id="clr">全部清除</button></div>
-      <div id="rv"></div>
+    <div id="vPlay" class="splay" hidden>
+      <div class="stop tline"><div class="target"><span>目標</span><b id="tg">0</b></div><div class="timer" id="tmr"><span>0</span></div><div class="note" id="qn" style="margin-left:auto"></div></div>
+      <div class="sboard bwrap"><div id="board"></div></div>
+      <div class="srest side">
+        <div class="expr idle" id="ex"></div>
+        <button class="buzzbtn" id="buzz">搶答</button>
+        <div class="btns"><button id="undo">復原</button><button id="clr">全部清除</button></div>
+        <div id="rv"></div>
+      </div>
     </div>
     <div id="vEnd" class="card" hidden><h2>最終排名</h2><div class="pod" id="pod"></div><button id="leave">回首頁</button></div>
   </div>
@@ -308,7 +311,8 @@ function Student(code){
 (async()=>{
   await Net.init();
   if(Net.mode==='mock')KV=sessionStorage;
-  const room=new URLSearchParams(location.search).get('room');
+  const q=new URLSearchParams(location.search),room=q.get('room');
+  if(Net.mode&&q.has('join')&&!room)return Join('');
   if(Net.mode&&room){
     if(KV.getItem('cr-join')===room&&await Net.get(rp(room)+'/players/'+Net.uid))return Student(room);
     return Join(room);
