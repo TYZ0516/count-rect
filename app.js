@@ -102,7 +102,7 @@ function HostSetup(){
 /* ---------- 老師：主畫面（裁判） ---------- */
 function Host(code){
   reset();
-  const P0=rp(code);let G=null,PL={},SC={},BZ={},AN={},P=null,shownQk=null,revQk=null,pick=null,qsub=[],prevState='',prevLast=0,lastSec=-1,endArm=null;
+  const P0=rp(code);let G=null,PL={},SC={},BZ={},AN={},P=null,wq=null,shownQk=null,revQk=null,pick=null,qsub=[],prevState='',prevLast=0,lastSec=-1,endArm=null;
   app.innerHTML=`<div class="wrap">
     <div class="hbar"><div class="title">數方形・第 <b id="qn">0</b> 題</div>
       <span class="code">房間 <b>${code}</b></span>
@@ -133,27 +133,29 @@ function Host(code){
   const board=R.Board($('board'),{onMove:x=>{if(!G||!G.rev||!P)return;$('ex').className='expr';$('ex').textContent=R.exprOf(P.g,x)}});
   const write=()=>{const o={};for(const k in G)if(G[k]!==null&&G[k]!==undefined)o[k]=G[k];G=o;return Net.set(P0+'/game',o)};
   const push=patch=>{G=Object.assign({},G,patch);write();render()};
-  const setP=()=>{if(!G.puz){P=null;return}P={g:R.dec(G.puz.g),t:G.puz.t};P.ans=R.answers(P.g,P.t)};
+  const setP=()=>{if(!G.puz){P=null;return}P={g:R.dec(G.puz.g),t:G.puz.t,src:G.qk+'|'+G.puz.g+'|'+G.puz.t};P.ans=R.answers(P.g,P.t)};
+  /* 題目和搶答監聽一律跟著 G 走（Firebase 寫入時會立刻回呼，不能假設順序） */
+  const sync=()=>{if(!G)return;if(G.puz){if(!P||P.src!==G.qk+'|'+G.puz.g+'|'+G.puz.t)setP()}else P=null;if(wq!==G.qk){wq=G.qk;watchQ()}};
   function startQ(){
     const pz=R.gen(R.LV[G.lv-1]),qn=(G.qn||0)+1;
     G={state:'count',lv:G.lv,limit:G.limit,left:G.limit,qn,qk:'q'+qn,puz:{g:R.enc(pz.g),t:pz.t},goAt:Net.now()+3000};
-    write();setP();watchQ();render();
+    sync();write();render();
   }
   function watchQ(){qsub.forEach(f=>f());BZ={};AN={};pick=null;if(!G||!G.qk)return;
     qsub=[Net.on(P0+'/buzz/'+G.qk,v=>{BZ=v||{}}),Net.on(P0+'/ans/'+G.qk,v=>{AN=v||{}})]}
   function onGame(v){
     if(!v){reset();KV.removeItem('cr-host');Home('房間已關閉');return}
-    const qc=!G||G.qk!==v.qk||!P;G=v;if(qc){setP();watchQ()}render();
+    G=v;render();
   }
   subs.push(Net.on(P0+'/game',onGame),Net.on(P0+'/players',v=>{PL=v||{};render()}),Net.on(P0+'/scores',v=>{SC=v||{};render()}),()=>qsub.forEach(f=>f()));
   function render(){
-    if(!G)return;
+    if(!G)return;sync();
     $('vLobby').hidden=G.state!=='lobby';$('vEnd').hidden=G.state!=='end';$('vPlay').hidden=G.state==='lobby'||G.state==='end';
     $('qn').textContent=G.qn||0;$('lvSel').value=G.lv;
     const n=order(PL).length;
     if(G.state==='lobby'){$('nTeam').textContent=n;$('tl').innerHTML=order(PL).map(([u,p])=>`<span>${R.esc(p.name)}<button data-u="${R.esc(u)}" aria-label="移除">×</button></span>`).join('');$('first').disabled=!n}
     if(G.state==='end'){$('pod').innerHTML=podium(PL,SC)}
-    if(P&&shownQk!==G.qk){shownQk=G.qk;revQk=null;board.set(P);$('tg').textContent=P.t;$('rv').innerHTML='';$('ex').className='expr idle';$('ex').textContent='公布答案後，可以在盤面上拖曳給全班看加法'}
+    if(P&&shownQk!==P.src){shownQk=P.src;revQk=null;board.set(P);$('tg').textContent=P.t;$('rv').innerHTML='';$('ex').className='expr idle';$('ex').textContent='公布答案後，可以在盤面上拖曳給全班看加法'}
     if(P&&G.rev&&revQk!==G.qk){revQk=G.qk;$('rv').innerHTML='<div class="cnt"><b id="cn">0</b><span>個</span></div><ol class="list" id="rl"></ol>';R.reveal(board,P.ans,(x,i)=>{$('cn').textContent=i+1;$('rl').appendChild(R.li(P.g,x,i))},()=>S.win())}
     $('tc').innerHTML=teamCards(G,PL,SC);
     const nm=u=>R.esc(nameOf(PL,u)),lk=Object.keys(G.locked||{}).length;let st='',sc='';
@@ -203,7 +205,7 @@ function Host(code){
   $('lvSel').onchange=()=>push({lv:+$('lvSel').value});
   $('rev').onclick=()=>{const now=Net.now();if(['play','buzz','judge'].includes(G.state))push({state:'over',why:'teacher',rev:true,buzz:null,judge:null,left:G.state==='play'?Math.max(0,G.endAt-now):G.left});else push({rev:true})};
   $('end').onclick=()=>{const b=$('end');if(!endArm){b.textContent='再按一次確認結束';endArm=setTimeout(()=>{endArm=null;b.textContent='結束比賽'},3000);return}clearTimeout(endArm);endArm=null;b.textContent='結束比賽';push({state:'end',buzz:null,judge:null});S.win()};
-  $('again').onclick=async()=>{await Net.remove(P0+'/scores');SC={};G={state:'lobby',lv:G.lv,limit:G.limit,left:G.limit,qn:0,qk:'q0'};P=null;shownQk=null;write();render()};
+  $('again').onclick=async()=>{await Net.remove(P0+'/scores');SC={};G={state:'lobby',lv:G.lv,limit:G.limit,left:G.limit,qn:0,qk:'q0'};P=null;shownQk=null;wq=null;write();render()};
   $('close').onclick=async()=>{reset();await Net.remove(P0);KV.removeItem('cr-host');Home()};
   $('full').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 }
@@ -260,7 +262,7 @@ function Student(code){
   const locked=()=>!!(G&&G.locked&&G.locked[me]);
   const canBuzz=()=>G&&G.state==='play'&&!locked()&&(buzzKey!==G.qk+':'+G.openAt||Date.now()-buzzAt>1500);
   subs.push(
-    Net.on(P0+'/game',v=>{if(!v){reset();KV.removeItem('cr-join');Home('老師已關閉房間');return}const qc=!G||G.qk!==v.qk;G=v;if(qc&&G.puz){P={g:R.dec(G.puz.g),t:G.puz.t};P.ans=R.answers(P.g,P.t)}render()}),
+    Net.on(P0+'/game',v=>{if(!v){reset();KV.removeItem('cr-join');Home('老師已關閉房間');return}G=v;const src=G.puz?G.qk+'|'+G.puz.g+'|'+G.puz.t:null;if(src&&(!P||P.src!==src)){P={g:R.dec(G.puz.g),t:G.puz.t,src};P.ans=R.answers(P.g,P.t)}render()}),
     Net.on(P0+'/players',v=>{PL=v||{};if(PL[me])joined=true;else if(joined){reset();KV.removeItem('cr-join');Join(code,'你們已被老師移出房間');return}render()}),
     Net.on(P0+'/scores',v=>{SC=v||{};render()}));
   function render(){
@@ -270,7 +272,7 @@ function Student(code){
     if(G.state==='lobby')$('tl').innerHTML=order(PL).map(([u,p])=>`<span style="padding-right:14px">${R.esc(p.name)}</span>`).join('');
     if(G.state==='end')$('pod').innerHTML=podium(PL,SC,me);
     $('qn').textContent=G.qn?`第 ${G.qn} 題`:'';
-    if(P&&shownQk!==G.qk){shownQk=G.qk;revQk=null;typed='';board.set(P);marks.reset();$('tg').textContent=P.t;$('rv').innerHTML=''}
+    if(P&&shownQk!==P.src){shownQk=P.src;revQk=null;typed='';board.set(P);marks.reset();$('tg').textContent=P.t;$('rv').innerHTML=''}
     if(P&&G.rev&&revQk!==G.qk){revQk=G.qk;marks.reset();$('rv').innerHTML='<div class="cnt"><b id="cn">0</b><span>個</span></div><ol class="list" id="rl"></ol>';R.reveal(board,P.ans,(x,i)=>{$('cn').textContent=i+1;$('rl').appendChild(R.li(P.g,x,i))})}
     $('undo').disabled=$('clr').disabled=!!G.rev;
     if(!(G.rev&&$('ex').className==='expr')){$('ex').className='expr idle';$('ex').textContent=G.rev?'可以拖曳看看每個長方形的加法':'自己框框看、數數看。放開會留下框線，再框一次同樣的範圍可以取消'}
