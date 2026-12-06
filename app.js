@@ -80,7 +80,7 @@ async function Home(msg){
 function HostSetup(){
   reset();const hs={lv:1,time:90};
   app.innerHTML=`<div class="wrap"><div class="card"><h2>開房設定</h2>
-    <div class="row"><label>起始難度</label><div class="chips" id="lv">${R.LV.map(L=>`<button data-l="${L.id}" class="${L.id===1?'on':''}">${L.name}<small>${L.holes?'缺格・可能目標 0':L.r+'×'+L.c}</small></button>`).join('')}</div></div>
+    <div class="row"><label>起始難度</label><div class="chips" id="lv">${R.LV.map(L=>`<button data-l="${L.id}" class="${L.id===1?'on':''}">${L.name}<small>${L.holes?'缺格・可能目標 0':L.r+'×'+L.c}${L.neg?'・有負數':''}</small></button>`).join('')}</div></div>
     <div class="row"><label>每題時間</label><div class="seg" id="tm">${TIMES.map(t=>`<button data-t="${t}" class="${t===90?'on':''}">${t<120?t+' 秒':t/60+' 分'}</button>`).join('')}</div></div>
     <ul class="note"><li>一組一台手機。按「搶答」的組要在 8 秒內輸入答案，沒輸入算答錯。</li><li>有人搶答時，其他組不能搶。主畫面收到答案後，3 秒後公布對錯。</li><li>答對 +${PTS} 分，這題結束；答錯不扣分，但這題不能再答。</li></ul>
     <div class="btns"><button class="pri" id="open">開房</button><button id="back">回首頁</button></div><p class="err" id="e"></p></div></div>`;
@@ -106,7 +106,7 @@ function Host(code){
   app.innerHTML=`<div class="wrap">
     <div class="hbar"><div class="title">數方形・第 <b id="qn">0</b> 題</div>
       <span class="code">房間 <b>${code}</b></span>
-      <select id="lvSel" aria-label="下一題的難度">${R.LV.map(L=>`<option value="${L.id}">${L.name}${L.holes?'（缺格）':'（'+L.r+'×'+L.c+'）'}</option>`).join('')}</select>
+      <select id="lvSel" aria-label="下一題的難度">${R.LV.map(L=>`<option value="${L.id}">${L.name}${L.holes?'（缺格）':'（'+L.r+'×'+L.c+(L.neg?'・有負數':'')+'）'}</option>`).join('')}</select>
       ${soundBtn()}<button id="full">全螢幕</button></div>
     <div id="vLobby" hidden><div class="lobby">
       <div class="card" style="margin:0;text-align:center"><div class="note">學生掃描或輸入房間代碼</div><div class="bigcode">${code}</div><div class="qr" id="qr"></div><div class="url">${R.esc(link({room:code}))}</div></div>

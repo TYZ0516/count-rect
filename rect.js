@@ -1,12 +1,13 @@
 /* 數方形：共用模組（出題、盤面、框線、音效）
-   盤面 g：二維陣列；數字 = 格子的值（0 是空格），null = 缺格（不規則層才有） */
+   盤面 g：二維陣列；數字 = 格子的值（0 是空格，負數只有魔鬼層），null = 缺格（不規則層才有）
+   出題：big = 出「大題」的機率（挑答案 blo 個以上的目標），zero = 目標出 0 的機率，neg = 每格是負數的機率 */
 (function(){
 const LV=[
   {id:1,name:'第一層',r:2,c:2,max:3,blank:0,lo:2,hi:4},
   {id:2,name:'第二層',r:2,c:3,max:4,blank:.15,lo:2,hi:5},
-  {id:3,name:'第三層',r:3,c:3,max:5,blank:.25,lo:3,hi:6},
-  {id:4,name:'第四層',r:3,c:4,max:6,blank:.3,lo:3,hi:8},
-  {id:5,name:'魔鬼層',r:4,c:4,max:9,blank:.3,lo:4,hi:10},
+  {id:3,name:'第三層',r:3,c:3,max:5,blank:.25,lo:3,hi:12,big:.45,blo:6},
+  {id:4,name:'第四層',r:3,c:4,max:6,blank:.3,lo:3,hi:14,big:.5,blo:9},
+  {id:5,name:'魔鬼層',r:4,c:4,max:9,blank:.3,lo:4,hi:18,big:.6,blo:11,neg:.3,zero:.07},
   {id:6,name:'不規則層',r:4,c:5,max:6,blank:.3,lo:3,hi:9,holes:[4,6],zero:.3}];
 const COLORS=['#e3263c','#ff7a45','#f5c04a','#3fc1b0','#a77bf3','#5aa9f0','#ff5fa2','#9be15d'];
 const rand=n=>Math.floor(Math.random()*n);
@@ -16,7 +17,8 @@ const norm=(a,b)=>({r1:Math.min(a[0],b[0]),c1:Math.min(a[1],b[1]),r2:Math.max(a[
 function vals(g,x){const v=[];for(let r=x.r1;r<=x.r2;r++)for(let c=x.c1;c<=x.c2;c++)v.push(g[r][c]);return v}
 const hasHole=(g,x)=>vals(g,x).some(v=>v===null);
 const sumOf=(g,x)=>vals(g,x).reduce((a,b)=>a+(b||0),0);
-function exprOf(g,x){const v=vals(g,x),s=sumOf(g,x);return v.length>1?v.join(' + ')+' = '+s:String(s)}
+const num=v=>v<0?'−'+(-v):String(v);
+function exprOf(g,x){const v=vals(g,x),s=sumOf(g,x);return v.length>1?v.map(n=>n<0?'('+num(n)+')':n).join(' + ')+' = '+num(s):num(s)}
 function allRects(g){const R=g.length,C=g[0].length,o=[];for(let r1=0;r1<R;r1++)for(let c1=0;c1<C;c1++)for(let r2=r1;r2<R;r2++)for(let c2=c1;c2<C;c2++){const x={r1,c1,r2,c2};if(hasHole(g,x))continue;x.s=sumOf(g,x);o.push(x)}return o}
 const sortR=a=>a.sort((p,q)=>area(p)-area(q)||p.r1-q.r1||p.c1-q.c1);
 const answers=(g,t)=>sortR(allRects(g).filter(x=>x.s===t));
@@ -37,22 +39,28 @@ function carve(g,k){
 }
 function gen(L){
   for(let a=0;a<6000;a++){
-    const g=Array.from({length:L.r},()=>Array.from({length:L.c},()=>Math.random()<L.blank?0:1+rand(L.max)));
+    const g=Array.from({length:L.r},()=>Array.from({length:L.c},()=>Math.random()<L.blank?0:L.neg&&Math.random()<L.neg?-1-rand(9):1+rand(L.max)));
     if(L.holes)carve(g,L.holes[0]+rand(L.holes[1]-L.holes[0]+1));
     const live=g.flat().filter(v=>v!==null);
     if(live.filter(v=>v).length<Math.ceil(live.length*.5))continue;
+    if(L.neg&&!live.some(v=>v<0))continue;
     const rs=allRects(g),cnt={};rs.forEach(x=>cnt[x.s]=(cnt[x.s]||0)+1);
     const lo=a>3000?2:L.lo,fit=t=>cnt[t]>=lo&&cnt[t]<=L.hi;
     let t;
-    if(L.zero&&Math.random()<L.zero&&fit(0))t=0;
-    else{const ts=Object.keys(cnt).map(Number).filter(t=>t>0&&fit(t));if(!ts.length)continue;t=ts[rand(ts.length)]}
+    /* 有負數的層：目標 0 至少要有 2 個答案是正負抵消（不是只框空格） */
+    const zok=()=>fit(0)&&(!L.neg||rs.filter(x=>x.s===0&&vals(g,x).some(v=>v)).length>=2);
+    if(L.zero&&Math.random()<L.zero&&zok())t=0;
+    else{
+      let ts=Object.keys(cnt).map(Number).filter(t=>t>0&&fit(t));
+      if(L.big&&a<=3000){const big=Math.random()<L.big;ts=ts.filter(t=>big?cnt[t]>=L.blo:cnt[t]<L.blo)}
+      if(!ts.length)continue;t=ts[rand(ts.length)]}
     return{g,t,ans:answers(g,t),lv:L.id};
   }
   const g=[[1,2],[0,1]];return{g,t:1,ans:answers(g,1),lv:1};
 }
-/* 傳到 Firebase 用的字串格式："12.0|3405"（. 是缺格） */
-const enc=g=>g.map(r=>r.map(v=>v===null?'.':v).join('')).join('|');
-const dec=s=>s.split('|').map(r=>[...r].map(ch=>ch==='.'?null:+ch));
+/* 傳到 Firebase 用的字串格式："12.0|3a05"（. 是缺格，a～i 是 −1～−9） */
+const enc=g=>g.map(r=>r.map(v=>v===null?'.':v<0?String.fromCharCode(96-v):v).join('')).join('|');
+const dec=s=>s.split('|').map(r=>[...r].map(ch=>ch==='.'?null:ch>='a'?96-ch.charCodeAt(0):+ch));
 
 /* 音效 */
 let ac=null;
@@ -77,7 +85,7 @@ function Board(el,o={}){
   const api={t:null,
     get puz(){return p},
     set(np){p=np;el.style.setProperty('--r',p.g.length);el.style.setProperty('--c',p.g[0].length);el.classList.toggle('irr',p.g.flat().includes(null));
-      grid.innerHTML=p.g.map((row,r)=>row.map((v,c)=>`<div class="cell${v===null?' hole':v?'':' blank'}" data-r="${r}" data-c="${c}">${v||''}</div>`).join('')).join('');api.clear()},
+      grid.innerHTML=p.g.map((row,r)=>row.map((v,c)=>`<div class="cell${v===null?' hole':v?'':' blank'}" data-r="${r}" data-c="${c}">${v?num(v):''}</div>`).join('')).join('');api.clear()},
     clear(){clearTimeout(api.t);ov.querySelectorAll('.mk').forEach(m=>m.remove())},
     mark(x,i,miss,user){const d=document.createElement('div');d.className='mk'+(miss?' miss':'')+(user?' u':'');d.style.setProperty('--k',COLORS[i%COLORS.length]);place(d,x,4+(i%3)*5);if(user)d.dataset.k=key(x);else d.innerHTML=`<i>${i+1}</i>`;ov.appendChild(d)},
     unmark(k){const d=ov.querySelector(`.mk.u[data-k="${k}"]`);if(d)d.remove()},
@@ -109,5 +117,5 @@ function Marks(board){
 function li(g,x,i,miss){const l=document.createElement('li');l.style.setProperty('--k',COLORS[i%COLORS.length]);if(miss)l.className='miss';l.innerHTML=`<i>${i+1}</i><span></span>`;l.lastChild.textContent=exprOf(g,x)+(miss?'（沒找到）':'');return l}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-window.Rect={LV,COLORS,rand,key,norm,hasHole,sumOf,exprOf,allRects,answers,gen,enc,dec,Sound,Board,reveal,Marks,li,esc};
+window.Rect={LV,num,COLORS,rand,key,norm,hasHole,sumOf,exprOf,allRects,answers,gen,enc,dec,Sound,Board,reveal,Marks,li,esc};
 })();
