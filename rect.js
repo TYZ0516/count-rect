@@ -73,7 +73,8 @@ const Sound={on:true,
   end(){Sound.tone(220,.5,'sawtooth',.14);Sound.tone(110,.8,'sawtooth',.14,.15)},
   win(){[523,659,784,1047].forEach((f,i)=>Sound.tone(f,.25,'triangle',.13,i*.12))},
   buzz(){Sound.tone(880,.08,'square',.1);Sound.tone(1320,.15,'square',.1,.08)},
-  drum(){for(let i=0;i<12;i++)Sound.tone(90+i*6,.06,'triangle',.12,i*.22)}
+  /* 公布前倒數：心跳兩下＋滴答，s = 3、2、1，越接近 1 音調越高 */
+  tense(s){const k=3-s;Sound.tone(70+k*18,.2,'sine',.4);Sound.tone(60+k*18,.24,'sine',.32,.2);Sound.tone(660*Math.pow(1.26,k),.07,'square',.07,.02);if(s===1)Sound.tone(1320,.35,'triangle',.08,.45)}
 };
 
 /* 盤面元件：拖曳框選。o.onMove(x)、o.onSelect(x) */

@@ -122,6 +122,17 @@ h2{font:900 26px/1.15 "Noto Serif TC",serif;margin:0 0 12px}
 .banner .dots::after{content:'';animation:dots 1s steps(4) infinite}
 @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 @keyframes fade{from{opacity:0}}
+/* 公布前 3、2、1：數字由小衝大、光環往外擴散 */
+.banner .cd{position:relative;display:grid;place-items:center;width:clamp(130px,24vw,260px);aspect-ratio:1;margin:6px auto 0;border-radius:50%;background:radial-gradient(circle,#e3263c55,transparent 68%)}
+.banner .cd b{font:700 clamp(96px,17vw,210px)/1 Oswald,sans-serif;color:#fff;text-shadow:0 0 22px var(--red),0 0 60px var(--red);animation:cdzoom .8s cubic-bezier(.2,.9,.3,1.4) both}
+.banner .cd::before,.banner .cd::after{content:'';position:absolute;inset:8%;border-radius:50%;border:5px solid var(--red);animation:cdring .9s ease-out both}
+.banner .cd::after{animation-delay:.18s;border-width:3px}
+.banner .cd.last{background:radial-gradient(circle,#f5c04a55,transparent 68%)}
+.banner .cd.last b{color:var(--gold);text-shadow:0 0 24px var(--gold),0 0 80px #f5c04acc}
+.banner .cd.last::before,.banner .cd.last::after{border-color:var(--gold);animation-name:cdring2}
+@keyframes cdzoom{0%{transform:scale(.15);opacity:0;filter:brightness(3) blur(6px)}55%{transform:scale(1.3);opacity:1;filter:none}100%{transform:scale(1)}}
+@keyframes cdring{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.9);opacity:0}}
+@keyframes cdring2{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.6);opacity:0}}
 
 /* 排名 */
 .pod{display:grid;gap:10px;margin:18px 0}

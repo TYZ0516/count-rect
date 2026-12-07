@@ -26,7 +26,11 @@ function bannerOf(G,now,PL,me){
   if(!G)return['',''];
   const nm=u=>u===me?'你們':R.esc(nameOf(PL,u));
   if(G.state==='buzz'&&G.buzz)return['',`<div><div class="who">${nm(G.buzz.uid)} 搶答！</div><div class="sec">${Math.max(0,Math.ceil((G.buzz.until-now)/1000))}</div><div class="note">8 秒內要作答</div></div>`];
-  if(G.state==='judge'&&G.judge)return['',`<div><div class="who">${nm(G.judge.uid)}的答案</div><div class="what">${G.judge.a>=0?G.judge.a+' 個':'沒有作答'}</div><div class="note dots">判定中</div></div>`];
+  if(G.state==='judge'&&G.judge){
+    const s=Math.max(1,Math.ceil((G.judge.at-now)/1000));
+    const cd=G.judge.a>=0?`<div class="cd${s===1?' last':''}"><b>${s}</b></div>`:'<div class="note dots">判定中</div>';
+    return['',`<div><div class="who">${nm(G.judge.uid)}的答案</div><div class="what">${G.judge.a>=0?G.judge.a+' 個':'沒有作答'}</div>${cd}</div>`];
+  }
   if(G.last&&now-G.last.at<2800&&(G.state==='play'||G.state==='solved'||G.state==='over')){
     const L=G.last;
     if(L.ok)return['ok',`<div><div class="who">${nm(L.uid)}答 ${L.a} 個</div><div class="what">正確！+${PTS}</div></div>`];
@@ -35,7 +39,11 @@ function bannerOf(G,now,PL,me){
   return['',''];
 }
 let lastBanner='';
-function drawBanner(G,now,PL,me){const[c,h]=bannerOf(G,now,PL,me),k=c+h,b=$('banner');if(k===lastBanner)return;lastBanner=k;b.innerHTML=h?`<div class="banner ${c}">${h}</div>`:''}
+function drawBanner(G,now,PL,me){
+  const[c,h]=bannerOf(G,now,PL,me),k=c+h,b=$('banner');if(k===lastBanner)return;lastBanner=k;
+  if(!h){b.innerHTML='';return}
+  const cur=b.firstElementChild;if(cur&&cur.className==='banner '+c)cur.innerHTML=h;else b.innerHTML=`<div class="banner ${c}">${h}</div>`;
+}
 function podium(PL,SC,me){
   const ts=order(PL).map(([u,p])=>({u,n:p.name,s:SC[u]||0})).sort((a,b)=>b.s-a.s);if(!ts.length)return'<p class="note">沒有組別</p>';
   const mx=Math.max(1,ts[0].s);let rk=0,prev=null;
@@ -102,7 +110,7 @@ function HostSetup(){
 /* ---------- 老師：主畫面（裁判） ---------- */
 function Host(code){
   reset();
-  const P0=rp(code);let G=null,PL={},SC={},BZ={},AN={},P=null,wq=null,shownQk=null,revQk=null,pick=null,qsub=[],prevState='',prevLast=0,lastSec=-1,endArm=null;
+  const P0=rp(code);let G=null,PL={},SC={},BZ={},AN={},P=null,wq=null,shownQk=null,revQk=null,pick=null,qsub=[],prevState='',prevLast=0,lastSec=-1,lastCd='',endArm=null;
   app.innerHTML=`<div class="wrap">
     <div class="hbar"><div class="title">數方形・第 <b id="qn">0</b> 題</div>
       <span class="code">房間 <b>${code}</b></span>
@@ -168,7 +176,7 @@ function Host(code){
     if((G.state==='solved'||G.state==='over')&&!G.rev)st+='。按「公布答案」看看是哪些';
     $('st').textContent=st;$('st').className='status '+sc;
     $('rev').disabled=!!G.rev||G.state==='count';
-    if(prevState!==G.state){if(G.state==='buzz')S.buzz();if(G.state==='judge')S.drum();if(G.state==='over'&&G.why!=='teacher')S.end();prevState=G.state}
+    if(prevState!==G.state){if(G.state==='buzz')S.buzz();if(G.state==='over'&&G.why!=='teacher')S.end();prevState=G.state}
     if(G.last&&G.last.at!==prevLast){prevLast=G.last.at;G.last.ok?S.win():S.bad()}
   }
   function tick(){
@@ -194,6 +202,7 @@ function Host(code){
       if(ok){Net.set(P0+'/scores/'+uid,(SC[uid]||0)+PTS);push({state:'solved',last:{uid,a,ok:true,at:now},buzz:null,judge:null})}
       else push({state:'play',locked:Object.assign({},G.locked,{[uid]:true}),last:{uid,a,ok:false,at:now},buzz:null,judge:null,openAt:now,endAt:now+G.left});
     }
+    if(G.state==='judge'&&G.judge.a>=0){const s=Math.max(1,Math.ceil((G.judge.at-now)/1000)),k=G.judge.at+':'+s;if(k!==lastCd){lastCd=k;S.tense(s)}}
     if(G.state==='count'){let c=board.cover;if(!c){c=board.cover=document.createElement('div');c.className='cover';$('board').appendChild(c)}c.textContent=Math.max(1,Math.ceil((G.goAt-now)/1000))}
     else if(board.cover){board.cover.remove();board.cover=null}
     drawTimer($('tmr'),G,now);drawBanner(G,now,PL,null);
