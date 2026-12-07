@@ -181,6 +181,8 @@ function Host(code){
   }
   function tick(){
     if(!G)return;const now=Net.now();
+    /* 心跳：每 2 秒寫一次主畫面的時間，學生端用來對時、偵測斷線 */
+    if(now-hbAt>=2000){hbAt=now;Net.set(P0+'/hb',now).catch(()=>{})}
     if(G.state==='count'&&now>=G.goAt)push({state:'play',openAt:now,endAt:now+G.left});
     else if(G.state==='play'){
       const left=G.endAt-now,lk=G.locked||{},us=Object.keys(PL);
@@ -207,6 +209,7 @@ function Host(code){
     else if(board.cover){board.cover.remove();board.cover=null}
     drawTimer($('tmr'),G,now);drawBanner(G,now,PL,null);
   }
+  let hbAt=0;
   loop=setInterval(tick,150);
   $('tl').onclick=e=>{const b=e.target.closest('button[data-u]');if(!b)return;Net.remove(P0+'/players/'+b.dataset.u);Net.remove(P0+'/scores/'+b.dataset.u)};
   $('first').onclick=startQ;$('next').onclick=startQ;
@@ -247,9 +250,10 @@ function Join(code,msg){
 /* ---------- 學生：比賽畫面 ---------- */
 function Student(code){
   reset();
-  const P0=rp(code),me=Net.uid;let G=null,PL={},SC={},P=null,shownQk=null,revQk=null,joined=false,sentQk=null,buzzKey=null,buzzAt=0,typed='',prevLast=0,prevState='';
+  const P0=rp(code),me=Net.uid;let hostOff=null,hbLocal=Date.now(),lastKick=0,hidAt=0,G=null,PL={},SC={},P=null,shownQk=null,revQk=null,joined=false,sentQk=null,buzzKey=null,buzzAt=0,typed='',prevLast=0,prevState='';
   document.body.classList.add('student');
   app.innerHTML=`<div class="stu">
+    <div class="conn" id="conn" hidden>連線不穩，正在重新連線…</div>
     <div class="shead"><span class="nm" id="nm"></span><span class="code">房間 <b>${code}</b></span><span class="sc" id="sc">0</span>${soundBtn()}</div>
     <div id="vLobby" class="card" hidden><h2>等待老師開始…</h2><p class="note">已加入的組別：</p><div class="tlist" id="tl"></div></div>
     <div id="vPlay" class="splay" hidden>
@@ -273,7 +277,12 @@ function Student(code){
   subs.push(
     Net.on(P0+'/game',v=>{if(!v){reset();KV.removeItem('cr-join');Home('老師已關閉房間');return}G=v;const src=G.puz?G.qk+'|'+G.puz.g+'|'+G.puz.t:null;if(src&&(!P||P.src!==src)){P={g:R.dec(G.puz.g),t:G.puz.t,src};P.ans=R.answers(P.g,P.t)}render()}),
     Net.on(P0+'/players',v=>{PL=v||{};if(PL[me])joined=true;else if(joined){reset();KV.removeItem('cr-join');Join(code,'你們已被老師移出房間');return}render()}),
-    Net.on(P0+'/scores',v=>{SC=v||{};render()}));
+    Net.on(P0+'/scores',v=>{SC=v||{};render()}),
+    Net.on(P0+'/hb',v=>{if(typeof v==='number'){hostOff=v-Date.now();hbLocal=Date.now()}}));
+  /* 用主畫面的時間來倒數（不依賴 iPad 自己的時鐘） */
+  const hnow=()=>Date.now()+(hostOff!==null?hostOff:Net.offset);
+  const onVis=()=>{if(document.hidden){hidAt=Date.now();return}if(hidAt&&Date.now()-hidAt>1500){lastKick=Date.now();Net.kick()}hidAt=0};
+  document.addEventListener('visibilitychange',onVis);subs.push(()=>document.removeEventListener('visibilitychange',onVis));
   function render(){
     if(!G)return;
     $('nm').textContent=PL[me]?PL[me].name:'';$('sc').textContent=SC[me]||0;
@@ -290,7 +299,7 @@ function Student(code){
     ui();
   }
   function ui(){
-    if(!G)return;const now=Net.now(),b=$('buzz'),nm=u=>u===me?'你們':nameOf(PL,u);
+    if(!G)return;const now=hnow(),b=$('buzz'),nm=u=>u===me?'你們':nameOf(PL,u);
     let t='搶答',dis=false;
     if(G.state==='count'){t='準備…';dis=true}
     else if(G.state==='play'){if(locked()){t='這題答錯了，等下一題';dis=true}else if(!canBuzz()){t='搶答送出中…';dis=true}}
@@ -307,6 +316,11 @@ function Student(code){
     if(G.state==='count'){let c=board.cover;if(!c){c=board.cover=document.createElement('div');c.className='cover';$('board').appendChild(c)}c.textContent=Math.max(1,Math.ceil((G.goAt-now)/1000))}
     else if(board.cover){board.cover.remove();board.cover=null}
     drawBanner(G,now,PL,me);
+    /* 看門狗：超過 6 秒沒收到心跳，或畫面停在早該結束的狀態，就強制重新連線（每 5 秒最多一次） */
+    const quiet=Date.now()-hbLocal>6000,
+      stuck=G.state==='buzz'&&G.buzz&&now>G.buzz.until+3000||G.state==='judge'&&G.judge&&now>G.judge.at+3000||G.state==='count'&&now>G.goAt+3000;
+    $('conn').hidden=!(quiet||!Net.connected);
+    if((quiet||stuck)&&Date.now()-lastKick>5000){lastKick=Date.now();Net.kick()}
   }
   loop=setInterval(ui,150);
   $('buzz').onclick=()=>{if(!canBuzz())return;buzzKey=G.qk+':'+G.openAt;buzzAt=Date.now();typed='';S.tone(500,.08,'square',.08);Net.set(P0+'/buzz/'+G.qk+'/'+me,{t:Net.TS}).catch(()=>{buzzKey=null});ui()};

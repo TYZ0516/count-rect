@@ -5,7 +5,9 @@
 (function(){
 const TS={'.sv':'timestamp'};
 const split=p=>p.split('/').filter(Boolean);
-const Net={mode:null,uid:null,offset:0,TS};
+const Net={mode:null,uid:null,offset:0,TS,connected:true,_cc:new Set()};
+Net.onConn=f=>{Net._cc.add(f);return()=>Net._cc.delete(f)};
+Net.kick=()=>{};
 
 function loadScript(src){return new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>bad(new Error('無法載入 '+src));document.head.appendChild(s)})}
 
@@ -19,6 +21,9 @@ async function initFirebase(cfg){
  const db=firebase.database();
  Net.uid=cred.user.uid;
  db.ref('.info/serverTimeOffset').on('value',s=>Net.offset=s.val()||0);
+ db.ref('.info/connected').on('value',s=>{Net.connected=!!s.val();Net._cc.forEach(f=>f(Net.connected))});
+ /* 強制重新連線：iPad Safari 螢幕變暗、休眠或切換 App 後，連線可能「看起來連著但收不到更新」 */
+ Net.kick=()=>{try{db.goOffline();setTimeout(()=>{try{db.goOnline()}catch(e){}},200)}catch(e){}};
  Net.get=async p=>(await db.ref(p).get()).val();
  Net.set=(p,v)=>db.ref(p).set(v);
  Net.update=(p,v)=>db.ref(p).update(v);
@@ -39,7 +44,7 @@ function initMock(){
  const read=(tree,p)=>{let n=tree;for(const k of split(p)){if(n==null||typeof n!=='object')return null;n=n[k]}return n===undefined?null:n};
  const fixTS=v=>{if(v&&typeof v==='object'){if(v['.sv']==='timestamp')return Date.now();const o=Array.isArray(v)?[]:{};for(const k in v){const x=fixTS(v[k]);if(x!==null&&x!==undefined)o[k]=x}return o}return v};
  const write=(p,v)=>{const tree=load(),ks=split(p);let n=tree;for(let i=0;i<ks.length-1;i++){if(typeof n[ks[i]]!=='object'||n[ks[i]]===null)n[ks[i]]={};n=n[ks[i]]}const last=ks[ks.length-1];v=fixTS(v);if(v===null||v===undefined)delete n[last];else n[last]=v;localStorage.setItem(KEY,JSON.stringify(tree));notify();bc.postMessage(1)};
- const notify=()=>{const tree=load();listeners.forEach(l=>{const v=read(tree,l.p),j=JSON.stringify(v);if(j!==l.last){l.last=j;l.cb(v===null?null:JSON.parse(j))}})};
+ const notify=()=>{if(Net._freeze)return;const tree=load();listeners.forEach(l=>{const v=read(tree,l.p),j=JSON.stringify(v);if(j!==l.last){l.last=j;l.cb(v===null?null:JSON.parse(j))}})};
  bc.onmessage=notify;
  Net.get=async p=>read(load(),p);
  Net.set=async(p,v)=>write(p,v);
@@ -47,6 +52,8 @@ function initMock(){
  Net.remove=async p=>write(p,null);
  Net.on=(p,cb)=>{const l={p,cb,last:undefined};listeners.add(l);setTimeout(notify,0);return()=>listeners.delete(l)};
  Net.onDisconnectRemove=()=>{};
+ /* 測試用：Net._freeze=true 模擬「收不到更新」，Net.kick() 恢復 */
+ Net.kick=()=>{Net._freeze=false;notify()};
  Net.mode='mock';
 }
 
