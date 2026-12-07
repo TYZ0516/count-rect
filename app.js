@@ -303,6 +303,9 @@ function Student(code){
     $('pad').hidden=!showPad;
     if(showPad){const left=Math.max(0,G.buzz.until-now),pt=$('ptm');pt.style.setProperty('--p',left/BUZZ_MS);pt.firstChild.textContent=Math.ceil(left/1000);pt.className='timer'+(left<=3000?' low':'');$('num').textContent=typed}
     if(G.state!=='lobby'&&G.state!=='end')drawTimer($('tmr'),G,now);
+    /* 跟主畫面一起倒數：倒數時蓋住盤面 */
+    if(G.state==='count'){let c=board.cover;if(!c){c=board.cover=document.createElement('div');c.className='cover';$('board').appendChild(c)}c.textContent=Math.max(1,Math.ceil((G.goAt-now)/1000))}
+    else if(board.cover){board.cover.remove();board.cover=null}
     drawBanner(G,now,PL,me);
   }
   loop=setInterval(ui,150);

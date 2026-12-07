@@ -58,7 +58,7 @@ h2{font:900 26px/1.15 "Noto Serif TC",serif;margin:0 0 12px}
 @keyframes pop{from{transform:scale(1.15);opacity:0}}
 .shake{animation:shake .35s}
 @keyframes shake{25%{translate:-8px}50%{translate:7px}75%{translate:-4px}}
-.cover{position:absolute;inset:0;z-index:6;display:grid;place-items:center;border-radius:12px;background:#0b0607f2;font:700 clamp(60px,18cqw,160px)/1 Oswald,sans-serif;color:#fff;text-shadow:0 0 30px var(--red)}
+.cover{position:absolute;inset:0;z-index:6;display:grid;place-items:center;border-radius:12px;background:#0b0607;font:700 clamp(60px,18cqw,160px)/1 Oswald,sans-serif;color:#fff;text-shadow:0 0 30px var(--red)}
 
 /* 目標、計時、算式、清單 */
 .side{display:flex;flex-direction:column;gap:12px}
