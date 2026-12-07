@@ -1,5 +1,5 @@
 /* 數方形：共用模組（出題、盤面、框線、音效）
-   盤面 g：二維陣列；數字 = 格子的值（0 是空格，負數只有魔鬼層），null = 缺格（不規則層才有）
+   盤面 g：二維陣列；數字 = 格子的值（0 是空格，負數只有魔鬼層、不規則層 2），null = 缺格（不規則層才有）
    出題：big = 出「大題」的機率（挑答案 blo 個以上的目標），zero = 目標出 0 的機率，neg = 每格是負數的機率 */
 (function(){
 const LV=[
@@ -8,7 +8,8 @@ const LV=[
   {id:3,name:'第三層',r:3,c:3,max:5,blank:.25,lo:3,hi:12,big:.45,blo:6},
   {id:4,name:'第四層',r:3,c:4,max:6,blank:.3,lo:3,hi:14,big:.5,blo:9},
   {id:5,name:'魔鬼層',r:4,c:4,max:9,blank:.3,lo:4,hi:18,big:.6,blo:11,neg:.3,zero:.07},
-  {id:6,name:'不規則層',r:4,c:5,max:6,blank:.3,lo:3,hi:9,holes:[4,6],zero:.3}];
+  {id:6,name:'不規則層 1',r:4,c:5,max:6,blank:.3,lo:3,hi:14,holes:[4,6],zero:.2,big:.5,blo:9},
+  {id:7,name:'不規則層 2',r:4,c:5,max:6,blank:.3,lo:3,hi:18,holes:[4,6],zero:.15,big:.6,blo:11,neg:.3}];
 const COLORS=['#e3263c','#ff7a45','#f5c04a','#3fc1b0','#a77bf3','#5aa9f0','#ff5fa2','#9be15d'];
 const rand=n=>Math.floor(Math.random()*n);
 const key=x=>[x.r1,x.c1,x.r2,x.c2].join();

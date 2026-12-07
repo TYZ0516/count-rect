@@ -106,7 +106,7 @@ function Host(code){
   app.innerHTML=`<div class="wrap">
     <div class="hbar"><div class="title">數方形・第 <b id="qn">0</b> 題</div>
       <span class="code">房間 <b>${code}</b></span>
-      <select id="lvSel" aria-label="下一題的難度">${R.LV.map(L=>`<option value="${L.id}">${L.name}${L.holes?'（缺格）':'（'+L.r+'×'+L.c+(L.neg?'・有負數':'')+'）'}</option>`).join('')}</select>
+      <select id="lvSel" aria-label="下一題的難度">${R.LV.map(L=>`<option value="${L.id}">${L.name}（${L.holes?'缺格':L.r+'×'+L.c}${L.neg?'・有負數':''}）</option>`).join('')}</select>
       ${soundBtn()}<button id="full">全螢幕</button></div>
     <div id="vLobby" hidden><div class="lobby">
       <div class="card" style="margin:0;text-align:center"><div class="note">學生掃描或輸入房間代碼</div><div class="bigcode">${code}</div><div class="qr" id="qr"></div><div class="url">${R.esc(link({room:code}))}</div></div>
